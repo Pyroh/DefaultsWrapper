@@ -1,35 +1,42 @@
 # Using your own types
 
-You may sometimes need to put something else in the user's defaults database.
+Store something that isn't supported *out-of-the-box*.
 
 ## Overview
 
-While using ``UserDefaultsCodable`` may solve most of the cases you can still find some problematic edge-cases.
-Then how you can make the wrappers support a new type depends on what the type is.
+``UserDefaultsCodable`` covers most cases. For the rest, how you add support depends on what the type is.
 
-## The type conforms to Codable or can easily conform to it
+## The type is Codable, or can easily be
 
-`Codable` types are nice to use with `UserDefaults` since they can be transformed into a `Data` blob rather easily. Nonetheless there is the ``UserDefaultsCodable`` protocol.  
+Conform it to ``UserDefaultsCodable`` instead of `Codable`. It is then stored as JSON data.
 
-Why? Because most of the ``PropertyListSerializable`` conforming types also conform to `Codable`. Thus using `Double` with `@Defaults` would cause the compiler to ask itself if it is more `Codable` or ``PropertyListSerializable``. Of course it won't find the answer and will end up complaining about it. Nobody wants that.
+```swift
+struct Player: UserDefaultsCodable {
+    var name: String
+    var score: Int
+}
+```
 
-Long story short, ``UserDefaultsCodable`` is `Codable` without being `Codable`. If you want your `Codable` type also being accepted by `@Defaults` simply comform it to `UserDefaultsCodable` instead.  
+Why not plain `Codable`? Most ``PropertyListSerializable`` types are also `Codable`. With `Double`, for instance, the compiler couldn't tell which one to pick and would complain. ``UserDefaultsCodable`` is `Codable` without being `Codable`.
 
-If it's a type that conforms to `Codable` but that you don't own, you can still extend the type and make it conform to ``UserDefaultsCodable``.
+It also works for a `Codable` type you don't own: extend it and declare the conformance.
 
-## The type is NSString, NSNumber, NSArray, or NSDictionary
+## The type is NSString, NSNumber, NSArray or NSDictionary
 
-Simply declare ``PropertyListSerializable`` conformance for this type somewhere in your code, it's easy as writting 
+Declare ``PropertyListSerializable`` conformance:
+
 ```swift
 extension NSNumber: PropertyListSerializable { }
 ```
-Replace `NSNumber` by the right type.  
 
-**This is strongly discouraged . Use it at your own risk.**
+``PropertyListSerializable`` requires `Sendable`: if the type isn't, you'll need an `@unchecked Sendable` conformance too.
 
-## This is one of your own type
+> Warning: This is strongly discouraged. Use it at your own risk.
 
-You'll still need to conform your type to ``UserDefaultsConvertible``. The API is quite simple : 
+## Any other type
+
+Conform it to ``UserDefaultsConvertible``:
+
 ```swift
 associatedtype PropertyListSerializableType: PropertyListSerializable
 
@@ -38,48 +45,33 @@ func convertedObject() -> PropertyListSerializableType
 
 /// Converts the serialized object back.
 /// - Parameter object: The serialized object.
-static func instanciate(from object: PropertyListSerializableType) -> Self?
+static func instantiate(from object: PropertyListSerializableType) -> Self?
 ```
 
-### It's a two step solution:
+1. Implement ``UserDefaultsConvertible/convertedObject()`` to turn an instance into something ``PropertyListSerializable``.
+1. Implement ``UserDefaultsConvertible/instantiate(from:)`` to turn it back into an instance, if possible.
 
-1. Implement ``UserDefaultsConvertible/convertedObject()`` to convert instances of your type to something conforming to  ``PropertyListSerializable``
-1. Implement ``UserDefaultsConvertible/instanciate(from:)`` to convert something conforming to ``PropertyListSerializable`` in a new instance of your type, if possible.
+For example, `SIMD2`:
 
-As a exemple here is how to conform `SIMD2<Int>` to  ``UserDefaultsConvertible`` :
-```swift
-extension SIMD2: UserDefaultsConvertible where Scalar == Int {
-    public func convertedObject() -> [String: Int] {
-        ["x": self.x, "y": self.y]
-    }
-
-    public static func instanciate(from object: [String : Int]) -> SIMD2<Int>? {
-        guard let x = object["x"], let y = object["y"] else { return nil }
-        return .init(x: x, y: y)
-    }
-}
-```
-or even in a more generic form :
 ```swift
 extension SIMD2: UserDefaultsConvertible where Scalar: PropertyListSerializable {
     public func convertedObject() -> [String: Scalar] {
         ["x": self.x, "y": self.y]
     }
 
-    public static func instanciate(from object: [String : Scalar]) -> Self? {
+    public static func instantiate(from object: [String: Scalar]) -> Self? {
         guard let x = object["x"], let y = object["y"] else { return nil }
         return .init(x: x, y: y)
     }
 }
 ```
 
-## This is a common type that should deserve *out-of-the-box* support
+## A common type that deserves out-of-the-box support
 
-It's a 3 steps solution :
 1. Fork **DefaultsWrapper**
-1. Implement support for the aforementioned type
-1. Make a pull request
+1. Implement support for the type
+1. Open a pull request
 
-If you don't know how to do it or don't have time or.... Just open an issue 😉
+Or just open an issue 😉
 
-- Note: Opening an issue or making a pull request doesn't necesseraly mean that support will be implemented or the PR accepted.
+> Note: Opening an issue or a pull request doesn't necessarily mean support will be implemented or the PR accepted.
