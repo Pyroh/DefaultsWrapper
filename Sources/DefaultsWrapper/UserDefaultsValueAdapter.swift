@@ -27,51 +27,58 @@
 //
 
 #if !os(Linux)
+import SwiftUI
 import Foundation
-import Combine
 import OptionalType
 
-class UserDefaultsValueAdapter<Element>: NSObject, ObservableObject {
-    @Published var value: Element 
+@Observable @MainActor
+class UserDefaultsValueAdapter<Element: Sendable>: NSObject {
+    var value: Element
     
     let key: String
     let defaults: UserDefaults
     let observesChanges: Bool
-    
+
     init(key: String, defaultValue: @escaping () -> Element, defaults: UserDefaults, register: Bool, observeChanges: Bool = true) {
         self.key = key
         self.defaults = defaults
         self.observesChanges = observeChanges
-        
+
         self.value = Self.readValue(forKey: key, from: defaults) ?? defaultValue()
-        
+
         super.init()
-        
+
         if register, !defaults.hasValue(forKey: key) {
             Self.registerDefaultValue(defaultValue(), forKey: key, in: defaults)
         }
-        
+
         if observeChanges {
             defaults.addObserver(self, forKeyPath: key, options: [], context: nil)
         }
     }
     
+    @MainActor
     deinit {
         if observesChanges {
             defaults.removeObserver(self, forKeyPath: key)
         }
     }
-    
-    override func observeValue(forKeyPath keyPath: String?, of object: Any?, change: [NSKeyValueChangeKey : Any]?, context: UnsafeMutableRawPointer?) {
-        guard keyPath == key,
-              let newValue = Self.readValue(forKey: key, from: defaults) else { return }
         
-        value = newValue
+    override func observeValue(forKeyPath keyPath: String?, of object: Any?, change: [NSKeyValueChangeKey : Any]?, context: UnsafeMutableRawPointer?) {
+        Task { @MainActor in
+            guard keyPath == key,
+                  let newValue = Self.readValue(forKey: key, from: defaults) else { return }
+
+            value = newValue
+        }
     }
-    
+
     func setValue(_ newValue: Element) {
         Self.writeValue(newValue, forKey: key, to: defaults)
-        if !observesChanges { value = newValue }
+        if !observesChanges {
+
+            value = newValue
+        }
     }
     
     class func readValue(forKey key: String, from defaults: UserDefaults) -> Element? {
@@ -158,7 +165,7 @@ final class UserDefaultsOptionalValueAdapter<Element: OptionalType>: UserDefault
 
 final class UserDefaultsOptionalRawRepresentableValueAdapter<Element: OptionalType>: UserDefaultsValueAdapter<Element> where Element.Wrapped: RawRepresentable, Element.Wrapped.RawValue: PropertyListSerializable {
     override class func readValue(forKey key: String, from defaults: UserDefaults) -> Element? {
-        defaults.rawReprensentable(forKey: key).map(Element.wrap)
+        defaults.rawReprensentable(forKey: key).map { .wrap($0) }
     }
     
     override class func writeValue(_ value: Element, forKey key: String, to defaults: UserDefaults) {
@@ -177,7 +184,7 @@ final class UserDefaultsOptionalRawRepresentableValueAdapter<Element: OptionalTy
 
 final class UserDefaultsOptionalUserDefaultsConvertibleValueAdapter<Element: OptionalType>: UserDefaultsValueAdapter<Element> where Element.Wrapped: UserDefaultsConvertible {
     override class func readValue(forKey key: String, from defaults: UserDefaults) -> Element? {
-        defaults.convertible(forKey: key).map(Element.wrap)
+        defaults.convertible(forKey: key).map { .wrap($0) }
     }
     
     override class func writeValue(_ value: Element, forKey key: String, to defaults: UserDefaults) {
@@ -194,7 +201,7 @@ final class UserDefaultsOptionalUserDefaultsConvertibleValueAdapter<Element: Opt
 
 final class UserDefaultsOptionalUserDefaultsCodableValueAdapter<Element: OptionalType>: UserDefaultsValueAdapter<Element> where Element.Wrapped: UserDefaultsCodable {
     override class func readValue(forKey key: String, from defaults: UserDefaults) -> Element? {
-        defaults.decodable(forKey: key).map(Element.wrap)
+        defaults.decodable(forKey: key).map { .wrap($0) }
     }
     
     override class func writeValue(_ value: Element, forKey key: String, to defaults: UserDefaults) {

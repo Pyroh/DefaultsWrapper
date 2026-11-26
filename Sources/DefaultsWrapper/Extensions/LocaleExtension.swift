@@ -28,4 +28,4 @@
 
 import Foundation
 
-extension Locale: _UserDefaultsCodable { }
+extension Locale: UserDefaultsCodable { }

@@ -28,4 +28,4 @@
 
 import Foundation
 
-extension Decimal: _UserDefaultsCodable { }
+extension Decimal: UserDefaultsCodable { }

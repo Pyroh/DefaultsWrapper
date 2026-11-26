@@ -33,7 +33,8 @@ import OptionalType
 /// A property wrapper type that can read and write a value managed by SwiftUI and persisted to `UserDefaults`.
 ///
 /// The initial value is read from `UserDefaults` using the given key and each subsequent value is written to it. The view is not invalidated on changes made directly or indirectly to `UserDefaults`.
-@propertyWrapper public struct SavedState<Element>: DynamicProperty {
+@propertyWrapper @MainActor
+public struct SavedState<Element: Sendable>: DynamicProperty, Sendable {
     
     /// The underlying value.
     public var wrappedValue: Element {
@@ -47,7 +48,7 @@ import OptionalType
         set: { adapter.setValue($0) }
     }
     
-    @StateObject private var adapter: UserDefaultsValueAdapter<Element>
+    @State private var adapter: UserDefaultsValueAdapter<Element>
     
     private init(adapter: @autoclosure @escaping () -> UserDefaultsValueAdapter<Element>) {
         self._adapter = .init(wrappedValue: adapter())

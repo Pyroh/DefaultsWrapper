@@ -32,7 +32,9 @@ import Combine
 import OptionalType
 
 /// An adaptor to manipulate a specific value linked to a given key from `UserDefaults`.
-public struct DefaultsValue<Element> {
+
+@MainActor
+public struct DefaultsValue<Element: Sendable>: Sendable {
     public typealias ChangeCallback = (Element) -> ()
     typealias Adapter = UserDefaultsValueAdapter<Element>
     
@@ -47,43 +49,10 @@ public struct DefaultsValue<Element> {
     
     private init(adapter: Adapter, callback: ChangeCallback?) {
         self.adapter = adapter
-        self.cancellable = callback.map {
-            adapter.$value.dropFirst().receive(on: RunLoop.main).sink(receiveValue: $0)
-        }
-    }
-}
-
-extension DefaultsValue: Equatable where Element: Equatable {
-    public static func ==(lhs: Self, rhs: Self) -> Bool {
-        lhs.value == rhs.value
-    }
-    
-    public static func ==(lhs: Self, rhs: Element) -> Bool {
-        lhs.value == rhs
-    }
-    
-    public static func ==(lhs: Element, rhs: Self) -> Bool {
-        lhs == rhs.value
-    }
-}
-
-extension DefaultsValue: Comparable where Element: Comparable {
-    public static func < (lhs: Self, rhs: Self) -> Bool {
-        lhs.value < rhs.value
-    }
-    
-    public static func < (lhs: Self, rhs: Element) -> Bool {
-        lhs.value < rhs
-    }
-    
-    public static func < (lhs: Element, rhs: Self) -> Bool {
-        lhs < rhs.value
-    }
-}
-
-extension DefaultsValue: Hashable where Element: Hashable {
-    public func hash(into hasher: inout Hasher) {
-        hasher.combine(value)
+        self.cancellable = nil
+//        self.cancellable = callback.map {
+//            adapter.$value.dropFirst().receive(on: RunLoop.main).sink(receiveValue: $0)
+//        }
     }
 }
 

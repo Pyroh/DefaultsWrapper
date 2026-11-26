@@ -54,7 +54,6 @@ protocol _UserDefaultsConvertible: UserDefaultsConvertible where PropertyListSer
 }
 
 extension _UserDefaultsConvertible {
-    
     public func convertedObject() -> ConvertedType {
         self.convert()
     }

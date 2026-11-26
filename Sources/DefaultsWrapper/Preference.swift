@@ -33,7 +33,8 @@ import OptionalType
 /// A property wrapper type that reflects a value from `UserDefaults` and invalidates the view when value in that user default changes.
 ///
 /// ``Preference`` is like `AppStorage` but supports all types ``Defaults`` supports.
-@propertyWrapper public struct Preference<Element>: DynamicProperty {
+@propertyWrapper @MainActor
+public struct Preference<Element: Sendable>: DynamicProperty, Sendable {
     
     /// The underlying value.
     public var wrappedValue: Element {
@@ -47,7 +48,7 @@ import OptionalType
         set: { adapter.setValue($0) }
     }
     
-    @StateObject private var adapter: UserDefaultsValueAdapter<Element>
+    @State private var adapter: UserDefaultsValueAdapter<Element>
     
     private init(adapter: @autoclosure @escaping () -> UserDefaultsValueAdapter<Element>) {
         self._adapter = .init(wrappedValue: adapter())

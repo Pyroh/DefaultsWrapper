@@ -40,7 +40,7 @@ import Foundation
 /// - `Array` is supported if its `Element` required type itself conforms to ``PropertyListSerializable``.
 /// - `Dictionnary` is supported too if its `Key` is in fact `String` and if its `Value` required type conforms to ``PropertyListSerializable`.
 /// - Important: You shouldn't conform your own types or any other type to this protocol. Unless this documentation says otherwise...
-public protocol PropertyListSerializable { }
+public protocol PropertyListSerializable: Sendable { }
 
 extension Int: PropertyListSerializable { }
 extension Double: PropertyListSerializable { }
@@ -54,3 +54,4 @@ extension URL: PropertyListSerializable { }
 
 extension Dictionary: PropertyListSerializable where Key == String { }
 extension Array: PropertyListSerializable where Element: PropertyListSerializable { }
+

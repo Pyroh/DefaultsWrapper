@@ -32,5 +32,3 @@ import Foundation
 ///
 /// Make your `Codable` types conform to `UserDefaultsCodable` today and get `UserDefaults` serialization for free 🎁.
 public protocol UserDefaultsCodable: Codable { }
-
-protocol _UserDefaultsCodable: UserDefaultsCodable { }

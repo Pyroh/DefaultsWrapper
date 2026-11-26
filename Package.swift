@@ -1,4 +1,4 @@
-// swift-tools-version:5.5
+// swift-tools-version:6.2
 // The swift-tools-version declares the minimum version of Swift required to build this package.
 
 import PackageDescription
@@ -6,10 +6,10 @@ import PackageDescription
 let package = Package(
     name: "DefaultsWrapper",
     platforms: [
-        .macOS(.v11),
-        .iOS(.v14),
-        .tvOS(.v14),
-        .watchOS(.v7)
+        .macOS(.v15),
+        .iOS(.v18),
+        .tvOS(.v18),
+        .watchOS(.v10)
     ],
     products: [
         .library(
@@ -17,7 +17,7 @@ let package = Package(
             targets: ["DefaultsWrapper"]),
     ],
     dependencies: [
-        .package(name: "OptionalType", url: "https://github.com/Pyroh/OptionalType.git", from: "1.0.0")
+        .package(url: "https://github.com/Pyroh/OptionalType.git", from: "1.0.0")
     ],
     targets: [
         .target(
