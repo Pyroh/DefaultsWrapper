@@ -160,6 +160,7 @@ class TestCase {
     var optionalNilArrayValue: [Int]?
 }
 
+@MainActor
 class PreferenceTestCase {
     @Preference(.doubleValue)
     var doubleValue: Double = 42
@@ -190,6 +191,7 @@ class PreferenceTestCase {
     var optionalNilArrayValue: [Int]?
 }
 
+@MainActor
 class SavedStateTestCase {
     @SavedState(.doubleValue)
     var doubleValue: Double = 42
@@ -264,6 +266,7 @@ class CGTestCase {
     var optionalNilTransformValue:  CGAffineTransform?
 }
 
+@MainActor
 class CGPreferenceTestCase {
     @Preference(.floatValue)
     var floatValue: CGFloat = .zero
@@ -308,6 +311,7 @@ class CGPreferenceTestCase {
     var optionalNilTransformValue:  CGAffineTransform?
 }
 
+@MainActor
 class CGSavedStateTestCase {
     @SavedState(.floatValue)
     var floatValue: CGFloat = .zero
@@ -363,6 +367,7 @@ class FoundationTestCase {
     var localValue: Locale = .current
 }
 
+@MainActor
 class FoundationPreferenceTestCase {
     @Preference(.decimalValue)
     var decimalValue: Decimal = .zero
@@ -374,6 +379,7 @@ class FoundationPreferenceTestCase {
     var localValue: Locale = .current
 }
 
+@MainActor
 class FoundationSavedStateTestCase {
     @SavedState(.decimalValue)
     var decimalValue: Decimal = .zero

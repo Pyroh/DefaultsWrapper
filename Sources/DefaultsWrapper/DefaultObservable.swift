@@ -39,9 +39,9 @@ public struct DefaultObservable<Root: AnyObject&Observable, Element: Sendable>: 
             if let newValue { adapter.setValue(newValue) }
         }
 
-        // UserDefaults -> object
+        // UserDefaults -> object, only for changes made by someone else to avoid echoes
         guard adapter.observesChanges else { return }
-        tracker.observe({ adapter.value }) { [weak object] newValue in
+        adapter.didChangeExternally = { [weak object] newValue in
             object?[keyPath: keyPath] = newValue
         }
     }
@@ -51,6 +51,7 @@ public struct DefaultObservable<Root: AnyObject&Observable, Element: Sendable>: 
     /// The values currently held by the property and by `UserDefaults` are left untouched.
     public func cancel() {
         tracker.cancel()
+        adapter.didChangeExternally = nil
     }
 
     public nonisolated static func == (lhs: Self, rhs: Self) -> Bool {
@@ -249,31 +250,32 @@ public extension DefaultObservable where Element: OptionalType, Element.Wrapped:
 /// Re-arms `withObservationTracking` after each change so observation persists until cancelled.
 @MainActor
 private final class Tracker {
-    private var loops: [@MainActor () -> Void] = []
+    private var loops: [@MainActor (_ notify: Bool) -> Void] = []
     private var isCancelled = false
 
     func observe<T>(_ read: @escaping @MainActor () -> T, onChange: @escaping @MainActor (T) -> Void) {
         let index = loops.count
-        loops.append { [weak self] in
+        loops.append { [weak self] notify in
             let value = withObservationTracking {
                 read()
             } onChange: { [weak self] in
                 // Fired on willSet: defer so we read the new value
-                Task { @MainActor in self?.run(index) }
+                Task { @MainActor in self?.run(index, notify: true) }
             }
-            onChange(value)
+            if notify { onChange(value) }
         }
-        run(index)
+        // The first run only arms the tracking: the current value is already in sync
+        run(index, notify: false)
     }
 
     func cancel() {
         isCancelled = true
-        loops.removeAll() // Releases the adapter, which removes its KVO observer
+        loops.removeAll()
     }
 
-    private func run(_ index: Int) {
+    private func run(_ index: Int, notify: Bool) {
         guard !isCancelled, loops.indices.contains(index) else { return }
-        loops[index]()
+        loops[index](notify)
     }
 }
 #endif

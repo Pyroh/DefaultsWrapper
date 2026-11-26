@@ -66,7 +66,7 @@ public typealias DefaultName = UserDefaultsKeyName
 ///     ...
 /// }
 /// ```
-public struct UserDefaultsKeyName: RawRepresentable, ExpressibleByStringLiteral, CustomStringConvertible {
+public struct UserDefaultsKeyName: RawRepresentable, ExpressibleByStringLiteral, CustomStringConvertible, Sendable {
     public var rawValue: String
     public var description: String { self.rawValue }
     

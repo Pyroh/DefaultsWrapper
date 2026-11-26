@@ -22,6 +22,7 @@ struct Person: UserDefaultsCodable, Equatable {
     let lastName: String
 }
 
+@MainActor
 final class DefaultsWrapperTests: XCTestCase {
     
     func testArrays() {
@@ -668,19 +669,14 @@ final class DefaultsWrapperTests: XCTestCase {
         
         doubleValue.value = 21
         
-        XCTAssert(doubleValue == 21)
-        XCTAssert(doubleValue < 42)
+        XCTAssert(doubleValue.value == 21)
+        XCTAssert(doubleValue.value < 42)
         
         doubleValueCopy.value = 42
         
-        XCTAssert(21 < doubleValue)
-        XCTAssert(42 == doubleValue)
+        XCTAssert(21 < doubleValue.value)
+        XCTAssert(42 == doubleValue.value)
         
         waitForExpectations(timeout: 1)
     }
-    
-    static var allTests = [
-        ("testWrapper", testWrapper),
-        ("testWrapperWithCGTypes", testWrapperWithCGTypes),
-    ]
 }

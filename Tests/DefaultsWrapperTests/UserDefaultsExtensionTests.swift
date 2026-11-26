@@ -1,6 +1,7 @@
 import XCTest
 import DefaultsWrapper
 
+@MainActor
 final class UserDefaultsExtensionTests: XCTestCase {
     
     func testConvertibleType() {
@@ -51,8 +52,4 @@ final class UserDefaultsExtensionTests: XCTestCase {
     func testUnitPoint() {
         let d = UserDefaults.standard
     }
-    
-    static var allTests = [
-        ("testCGTypes", testCGTypes),
-    ]
 }
