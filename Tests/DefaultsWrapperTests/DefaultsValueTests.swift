@@ -137,4 +137,64 @@ final class DefaultsValueTests {
         #expect(await waitUntil { received.value == [8] })
         withExtendedLifetime(value) { }
     }
+
+    // MARK: Comparison
+
+    /// Two values on distinct keys of the same suite.
+    private func pair(_ first: Int, _ second: Int) -> (DefaultsValue<Int>, DefaultsValue<Int>) {
+        let otherKey = UserDefaultsKeyName(rawValue: "other\(sandbox.rawKey)")!
+        let a = DefaultsValue<Int>(key: sandbox.key, initialValue: first, defaults: sandbox.defaults, registerValue: false)
+        let b = DefaultsValue<Int>(key: otherKey, initialValue: second, defaults: sandbox.defaults, registerValue: false)
+        a.value = first
+        b.value = second
+        return (a, b)
+    }
+
+    @Test func equalStoredValuesAreEqual() {
+        let (a, b) = pair(21, 21)
+        #expect(a == b)
+        #expect(!(a != b))
+    }
+
+    @Test func differentStoredValuesAreNotEqual() {
+        let (a, b) = pair(21, 42)
+        #expect(a != b)
+        #expect(!(a == b))
+    }
+
+    @Test func equalityFollowsTheStoredValues() {
+        let (a, b) = pair(21, 42)
+        b.value = 21
+        #expect(a == b)
+        a.value = 7
+        #expect(a != b)
+    }
+
+    @Test func ordering() {
+        let (a, b) = pair(21, 42)
+        #expect(a < b)
+        #expect(b > a)
+        #expect(a <= b)
+        #expect(b >= a)
+        #expect(!(b < a))
+    }
+
+    @Test func comparesWithElement() {
+        let (a, _) = pair(21, 42)
+        #expect(a == 21)
+        #expect(!(a == 42))
+        #expect(a < 42)
+        #expect(!(a < 21))
+        #expect(21 == a)
+        #expect(!(42 == a))
+        #expect(7 < a)
+        #expect(!(21 < a))
+    }
+
+    @Test func conformancesWorkInGenericCodeOnTheMainActor() {
+        let (a, b) = pair(42, 21)
+        #expect([a, b].sorted().map(\.value) == [21, 42])
+        #expect([a, b].max()?.value == 42)
+        #expect([a, b].contains(DefaultsValue<Int>(key: sandbox.key, initialValue: 0, defaults: sandbox.defaults, registerValue: false)))
+    }
 }
