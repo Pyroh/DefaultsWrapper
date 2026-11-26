@@ -28,18 +28,16 @@
 
 #if !os(Linux)
 import Foundation
-import Combine
 import OptionalType
 
 /// An adaptor to manipulate a specific value linked to a given key from `UserDefaults`.
 
 @MainActor
 public struct DefaultsValue<Element: Sendable>: Sendable {
-    public typealias ChangeCallback = (Element) -> ()
+    public typealias ChangeCallback = @MainActor (Element) -> Void
     typealias Adapter = UserDefaultsValueAdapter<Element>
     
     private let adapter: Adapter
-    private let cancellable: AnyCancellable?
     
     /// The underlying value.
     public var value: Element {
@@ -49,10 +47,7 @@ public struct DefaultsValue<Element: Sendable>: Sendable {
     
     private init(adapter: Adapter, callback: ChangeCallback?) {
         self.adapter = adapter
-        self.cancellable = nil
-//        self.cancellable = callback.map {
-//            adapter.$value.dropFirst().receive(on: RunLoop.main).sink(receiveValue: $0)
-//        }
+        adapter.didChange = callback
     }
 }
 

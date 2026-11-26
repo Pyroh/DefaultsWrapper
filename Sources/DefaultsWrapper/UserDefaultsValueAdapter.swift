@@ -39,10 +39,20 @@ class UserDefaultsValueAdapter<Element: Sendable>: NSObject {
     let defaults: UserDefaults
     let observesChanges: Bool
 
+    /// Called after every change of `value`, whatever its origin.
+    @ObservationIgnored var didChange: (@MainActor (Element) -> Void)?
+    /// Called after `value` changed because `UserDefaults` was changed by someone else.
+    @ObservationIgnored var didChangeExternally: (@MainActor (Element) -> Void)?
+
+    private let defaultValue: () -> Element
+    /// `true` while the adapter writes to `UserDefaults`, so its own KVO notification is ignored.
+    @ObservationIgnored private var isWriting = false
+
     init(key: String, defaultValue: @escaping () -> Element, defaults: UserDefaults, register: Bool, observeChanges: Bool = true) {
         self.key = key
         self.defaults = defaults
         self.observesChanges = observeChanges
+        self.defaultValue = defaultValue
 
         self.value = Self.readValue(forKey: key, from: defaults) ?? defaultValue()
 
@@ -64,21 +74,31 @@ class UserDefaultsValueAdapter<Element: Sendable>: NSObject {
         }
     }
         
-    override func observeValue(forKeyPath keyPath: String?, of object: Any?, change: [NSKeyValueChangeKey : Any]?, context: UnsafeMutableRawPointer?) {
-        Task { @MainActor in
-            guard keyPath == key,
-                  let newValue = Self.readValue(forKey: key, from: defaults) else { return }
-
-            value = newValue
+    nonisolated override func observeValue(forKeyPath keyPath: String?, of object: Any?, change: [NSKeyValueChangeKey : Any]?, context: UnsafeMutableRawPointer?) {
+        // KVO is delivered synchronously on the writing thread: handle main thread writes
+        // right away so the adapter's own writes can be recognized and ignored.
+        if Thread.isMainThread {
+            MainActor.assumeIsolated { handleDefaultsChange(forKeyPath: keyPath) }
+        } else {
+            Task { @MainActor in self.handleDefaultsChange(forKeyPath: keyPath) }
         }
     }
 
-    func setValue(_ newValue: Element) {
-        Self.writeValue(newValue, forKey: key, to: defaults)
-        if !observesChanges {
+    private func handleDefaultsChange(forKeyPath keyPath: String?) {
+        guard keyPath == key, !isWriting else { return }
+        // A removed key falls back to the default value, as on creation.
+        let newValue = Self.readValue(forKey: key, from: defaults) ?? defaultValue()
+        value = newValue
+        didChange?(newValue)
+        didChangeExternally?(newValue)
+    }
 
-            value = newValue
-        }
+    func setValue(_ newValue: Element) {
+        isWriting = true
+        Self.writeValue(newValue, forKey: key, to: defaults)
+        isWriting = false
+        value = newValue
+        didChange?(newValue)
     }
     
     class func readValue(forKey key: String, from defaults: UserDefaults) -> Element? {
