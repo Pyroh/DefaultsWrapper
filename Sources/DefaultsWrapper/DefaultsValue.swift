@@ -51,6 +51,49 @@ public struct DefaultsValue<Element: Sendable>: Sendable {
     }
 }
 
+/// Two values are equal when the values currently stored for their keys are equal.
+///
+/// The conformance is isolated to the main actor, like ``DefaultsValue`` itself: it can only be used
+/// on the main actor, including through generic code such as `Array.contains(_:)`.
+/// The result reflects the stored values at the time of the comparison and can change as `UserDefaults` changes.
+extension DefaultsValue: @MainActor Equatable where Element: Equatable {
+    /// Returns a Boolean value indicating whether the values stored for both keys are equal.
+    public static func ==(lhs: Self, rhs: Self) -> Bool {
+        lhs.value == rhs.value
+    }
+    
+    /// Returns a Boolean value indicating whether the stored value equals the given value.
+    public static func ==(lhs: Self, rhs: Element) -> Bool {
+        return lhs.value == rhs
+    }
+    
+    /// Returns a Boolean value indicating whether the given value equals the stored value.
+    public static func ==(lhs: Element, rhs: Self) -> Bool {
+        return lhs == rhs.value
+    }
+}
+
+/// Values are ordered by the values currently stored for their keys.
+///
+/// The conformance is isolated to the main actor, like ``DefaultsValue`` itself: it can only be used
+/// on the main actor, including through generic code such as `Array.sorted()`.
+extension DefaultsValue: @MainActor Comparable where Element: Comparable {
+    /// Returns a Boolean value indicating whether the value stored for `lhs` is less than the value stored for `rhs`.
+    public static func <(lhs: Self, rhs: Self) -> Bool {
+        return lhs.value < rhs.value
+    }
+    
+    /// Returns a Boolean value indicating whether the stored value is less than the given value.
+    public static func <(lhs: Self, rhs: Element) -> Bool {
+        return lhs.value < rhs
+    }
+    
+    /// Returns a Boolean value indicating whether the given value is less than the stored value.
+    public static func <(lhs: Element, rhs: Self) -> Bool {
+        return lhs < rhs.value
+    }
+}
+
 public extension DefaultsValue where Element: PropertyListSerializable {
     
     /// Creates an adaptor to a `UserDefaults` value conforming to `PropertyListSerializable` linked to the given key.
