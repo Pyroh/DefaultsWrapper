@@ -1,18 +1,19 @@
-# Dealing with optionals 
+# Dealing with optionals
 
-Every type usable with `@Defaults`, `@Preference` and `@SavedState` can also be used while being optional. 
+Every supported type can also be used as an optional.
 
 ## Overview
 
-The wrapper behavior is slightly different when bound to an optional type : 
+This applies to ``Defaults``, ``Preference``, ``SavedState``, ``LoadedState``, ``PublishedPreference``, ``DefaultsValue`` and ``DefaultObservable``. The behavior depends on the default value.
 
-#### If a default value is provided 
-- the property **will never return `nil`**
-- it will return the actual value or the default value
-- setting the property to `nil` will remove the value from the user's defaults database
+### If a non-`nil` default value is provided
 
-#### If no default value is provided or the default value is `nil` 
-- the property **can return `nil`** 
-- it will return the actual value or `nil` if there's no registered value for this key 
-- setting the property to `nil` will remove the value from the user's defaults detabase
+- The value **is never `nil`**.
+- It is the stored value, or the default value.
+- Setting it to `nil` removes the value from the user's defaults database.
 
+### If no default value is provided, or the default value is `nil`
+
+- The value **can be `nil`**.
+- It is the stored value, or `nil` if nothing is stored or registered for this key.
+- Setting it to `nil` removes the value from the user's defaults database.

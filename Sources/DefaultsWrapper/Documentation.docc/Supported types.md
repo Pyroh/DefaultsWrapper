@@ -4,79 +4,67 @@ The types supported *out-of-the-box*.
 
 ## Overview
 
-Since `UserDefaults` won't accept any kind of value itself `@Defaults`, `@Preference` and `@SavedState` must not try and pass a value of an *illegal* type to an `UserDefaults` instance.
+`UserDefaults` only accepts a handful of types, so DefaultsWrapper must never hand it anything else. Here is what you can use right away with every wrapper, ``DefaultsValue`` and ``DefaultObservable``, optionals included.
 
-## *Standard* types
+## Property list types
 
-Reading [Apple's `UserDefaults`' documentation](https://developer.apple.com/documentation/foundation/userdefaults) the type of an object a user defaults database accepts can be one of these: `NSData`, `NSString`, `NSNumber`, `NSDate`, `NSArray`, or `NSDictionary`.
+`UserDefaults` natively stores `NSData`, `NSString`, `NSNumber`, `NSDate`, `NSArray`, `NSDictionary` and `NSURL`. In Swift that means these types, which conform to ``PropertyListSerializable`` and are stored verbatim:
 
-Since macOS 10.6 `NSURL` has been invited to the party.   
+- `Int`, `Double`, `Float`, `Bool`
+- `String`, `Data`, `Date`, `URL`
+- `Array`, if its `Element` is itself ``PropertyListSerializable``
+- `Dictionary`, if its `Key` is `String` and its `Value` is ``PropertyListSerializable`` (or `Any`)
 
-Then Swift arrived and we ended up with `UserDefaults` supporting  `Int`, `Double`, `Float`, `Bool`, `String`, `Data`, `Date`, and `URL`.  
+## Enums
 
-`Array` is also supported if its `Element` required type is of one of these `UserDefaults` supports.  
-
-And Finally `Dictionnary` is supported too if its `Key` is in fact `String` and if its `Value` required type is something supported by `UserDefaults`.
-
-These types conform to ``PropertyListSerializable`` and **can be used with `@Defaults`, `@Preference` and `@SavedState` verbatim**:  
-- `Int`
-- `Double`
-- `Float`
-- `Bool` 
-- `String`
-- `Data`
-- `Date`
-- `URL`
-
-`Array` and `Dictonary` also comform to it provided that their respective `Element` and `Key`  follow the aforementioned rule. Dictionnary still accepts `Any` as `Value` type.
-
-## Objective-C types
-
-Those types are not usable *out-of-the-box* be you can still do something about it. It starst with reading <doc:Using-your-own-types>.
-
-## enum values support
-
-You can use `enum` values directly with `@Defaults`, `@Preference` or `@SavedState` if your `enum` type meets certain requirements :
+An `enum` works without any extra code if:
 - it has a raw value
-- its raw value conforms to `PropertyListSerializable`
+- its raw value conforms to ``PropertyListSerializable``
 
-> You get this support for free without doing anything. What you shouldn't do is to conform such an `enum` to `UserDefaultsCodable`, use `Codable` instead.
-
-For example this `enum` is accepted by `@Defaults`:
-```Swift
+```swift
 enum Direction: Int {
     case north = 0
     case west, south, east
 }
 ```
-These are not:
-```Swift
-enum Arrow  {
-    case up, right, down, left
-}
 
-enum HTTPGetResult {
-    case http200(String)
-    case http301(String, URL)
-    case http403(HTTPError)
-    case http404(HTTPError)
-    ...
-}
-```
-You can still do something about these. It also starts with reading <doc:Using-your-own-types>.
+> Important: Don't conform such an `enum` to ``UserDefaultsCodable``. Its raw value is already enough.
 
-## CoreGraphics types
-You cant use these `CoreGraphics` value types directly with `@Defaults`, `@Preference` and `@SavedState` :
-- `CGFloat`
-- `CGPoint`
-- `CGSize`
-- `CGRect`
-- `CGVector`
-- `CGAffineTransform`
+Enums without a raw value, or with associated values, need some work. See <doc:Using-your-own-types>.
 
-For your convenience these types are not converted to a `Data` blob but to a human-readable `Dictionary`. Sometimes you may need to tweak the defaults by hand using the command line.  
+## Codable types
 
-For example it will remain possilble to modify the `width` property of the `size` property of `RectangularThing`. As `RectangularThing` is a `CGRect` and every CG type is encoded to a `Dictionary` which keys are the same that the corresponding type's property names.  
+Any type conforming to ``UserDefaultsCodable`` is stored as JSON data. See <doc:Using-your-own-types> for why it is not plain `Codable`.
 
-> - `CGFloat` is simply converted to a `Double` value.
-> - `CGAffineTransform` is converted to an array of `Double` following this order: `a`, `b`, `c`, `d`, `tx` and `ty`.
+## Fixed-width integers
+
+- `Int8`, `Int16`, `Int32`, `Int64`
+- `UInt`, `UInt8`, `UInt16`, `UInt32`, `UInt64`
+
+They are stored as the raw bytes of their in-memory representation.
+
+## Foundation
+
+- `Decimal`
+- `UUID`
+- `Locale`
+
+## Core Graphics
+
+- `CGFloat`, stored as a `Double`
+- `CGPoint`, `CGSize`, `CGRect`, `CGVector`, stored as dictionaries
+- `CGAffineTransform`, stored as an array of `Double` in this order: `a`, `b`, `c`, `d`, `tx`, `ty`
+
+Dictionaries use the property names as keys, so values stay readable and editable with the `defaults` command line tool. For instance you can change the `width` of the `size` of a `CGRect` by hand.
+
+## SwiftUI
+
+- `ColorScheme`, stored as a `Bool` (`true` for dark)
+
+## AppKit
+
+- `NSColorSpace`, macOS only
+
+## Objective-C types
+
+They are not supported *out-of-the-box*. See <doc:Using-your-own-types>.
